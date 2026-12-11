@@ -49,10 +49,12 @@
 | Tecnología | Versión | Propósito |
 |------------|---------|-----------|
 | Laravel | ^12.0 | Framework PHP backend |
-| PHP | ≥ 8.2 | Lenguaje del servidor |
+| PHP | 8.3 | Lenguaje del servidor |
+| MySQL | 8.4 | Base de datos |
+| phpMyAdmin | 5.2 | Administración de la base de datos |
 | Tailwind CSS | ^3.4 | Framework CSS utility-first |
 | Vite | ^7.0.4 | Build tool y dev server |
-| SQLite | — | Base de datos (archivos) |
+| Docker | — | Contenedores de desarrollo |
 | Blade | — | Motor de plantillas |
 
 ---
@@ -90,42 +92,72 @@ Levig/
 │           └── index.blade.php   # Página Nosotros (93 líneas)
 ├── routes/
 │   └── web.php                   # 2 rutas: / y /nosotros
-└── database/
-    └── database.sqlite           # Base de datos SQLite
+├── database/
+│   └── migrations/               # Esquema de la base de datos
+├── docker/
+│   └── entrypoint.sh             # Instala dependencias y arranca Laravel + Vite
+├── Dockerfile                    # PHP 8.3-fpm + Node 24
+└── docker-compose.yml            # 3 servicios: app, mysql, phpmyadmin
 ```
 
 ---
 
 ## Requisitos previos
 
-- PHP ≥ 8.2
-- Composer
-- Node.js ≥ 18
-- npm
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (incluye Docker Compose)
+
+Para ejecución sin Docker (opcional): PHP 8.3, Composer 2, Node.js ≥ 24, npm y MySQL 8.4.
 
 ---
 
 ## Instalación
 
+### Desarrollo local con Docker
+
 ```bash
-# Clonar el repositorio
+# 1. Clonar
 git clone https://github.com/saul-greyna/Levig.git
 cd Levig
 
-# Instalar dependencias PHP
+# 2. Configurar entorno
+cp .env.example .env
+```
+
+Los valores por defecto de `.env.example` ya están alineados con `docker-compose.yml`:
+
+```env
+APP_URL=http://localhost:8000
+
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=levig
+DB_USERNAME=root
+DB_PASSWORD=root
+```
+
+```bash
+# 3. Levantar contenedores
+# La primera vez instala dependencias, genera APP_KEY y ejecuta migraciones.
+docker compose up -d --build
+```
+
+Servicios disponibles:
+
+| Servicio | URL |
+|----------|-----|
+| App (Laravel) | http://localhost:8000 |
+| Vite (HMR) | http://localhost:5173 |
+| phpMyAdmin | http://localhost:8080 |
+| MySQL | `localhost:3306` |
+
+### Desarrollo local sin Docker (opcional)
+
+```bash
 composer install
-
-# Instalar dependencias JS
 npm install
-
-# Configurar entorno
 cp .env.example .env
 php artisan key:generate
-
-# Crear base de datos SQLite
-touch database/database.sqlite
-
-# Ejecutar migraciones
 php artisan migrate
 ```
 
@@ -136,12 +168,17 @@ php artisan migrate
 ### Desarrollo
 
 ```bash
-# Ejecutar todos los servicios (recomendado)
-composer dev
+# Docker (recomendado): Laravel + Vite arrancan juntos
+docker compose up -d
 
-# O ejecutar individualmente
-php artisan serve          # http://localhost:8000
-npm run dev                # Vite HMR
+# Ver logs
+docker compose logs -f app
+
+# Detener
+docker compose down
+
+# Sin Docker
+composer dev
 ```
 
 ### Build de producción
